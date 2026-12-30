@@ -23,7 +23,7 @@ export default function Fiche({ creation: c }) {
         {c.plaque && <><dt>Coefficient de plaque</dt><dd>{fmtSurface(c.plaque.coef)} g/cm². {c.plaque.note}</dd></>}
         {cuisson && (
           <>
-            <dt>Cuisson {cuisson.provisoire && <span className="confiance estimation">Provisoire</span>}</dt>
+            <dt>Cuisson {cuisson.provisoire && <span className="confiance estimation">Estimation</span>}</dt>
             <dd>{cuisson.texte} Référence : {cuisson.reference}.{cuisson.coeur && ` À cœur : ${cuisson.coeur}.`}{cuisson.source && <> Repère : <a href={SOURCES[cuisson.source].url} target="_blank" rel="noreferrer">{SOURCES[cuisson.source].nom}</a>.</>}</dd>
           </>
         )}

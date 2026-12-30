@@ -1,5 +1,5 @@
 // Catalogue. Ajouter une création : une entrée dans le fichier de sa catégorie. Champs contrôlés par les tests :
-//   nom, categorie, niveau   A : formule complète ; B : affichée « Provisoire »
+//   nom, categorie, niveau   A : formule complète ; B : « Provisoire », voir aussi HORS_MENU
 //   modes                    moule | poids | pieces | plaque | detrempe ; le premier sert de repli
 //   agent, sources, conditions, confiance, limites
 //   pesees                   grammes de la source, clés de INGREDIENTS ; noms : libellés propres à la création
@@ -31,6 +31,14 @@ export const CREATIONS = {
   briocheNature, briocheLevain, briocheLevure: briocheNanterre, ...autresBrioches,
   ...pizzas, ...viennoiseries,
 }
+
+/**
+ * Créations gardées avec leurs formules et leurs sources, mais pas proposées, en attendant validation.
+ * Pour en réactiver une : retirer sa clé de cette liste.
+ */
+export const HORS_MENU = ['multicereales', 'westphalien', 'shokupan', 'campagneMoule', 'briocheLevain', 'kouglof', 'focacciaLevain', 'naan', 'painRaisins']
+export const MENU = Object.fromEntries(Object.entries(CREATIONS).filter(([id]) => !HORS_MENU.includes(id)))
+export const REPLI = 'mieLevain'
 
 export const INGREDIENTS = {
   farine: 'Farine', farine2: 'Farine, second type', farineComplete: 'Farine complète', seigle: 'Farine de seigle', seigleMoyen: 'Farine de seigle moyen',

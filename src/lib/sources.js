@@ -37,7 +37,7 @@ export const SOURCES = {
   elleVireBrioche: { nom: 'Elle & Vire Professionnel, brioches feuilletées', url: 'https://www.elle-et-vire.com/int/fr/pro/recettes/brioches-feuilletees-caramel/' },
 }
 
-export const CONFIANCE = { confirme: 'Confirmé', varie: 'Varie selon les sources', estimation: 'Provisoire' }
+export const CONFIANCE = { confirme: 'Confirmé', varie: 'Varie selon les sources', estimation: 'Estimation' }
 
 /** Une valeur affichée dans l'Aide : degré de confiance obligatoire, sources si elles existent. */
 export const v = (nom, valeur, confiance, sources = [], note) => ({ nom, valeur, confiance, sources, note })
@@ -45,7 +45,7 @@ export const v = (nom, valeur, confiance, sources = [], note) => ({ nom, valeur,
 export const VALEURS_COMMUNES = [
   v('Levain dans les totaux', 'décomposé en farine et eau', 'confirme', ['loaf'], 'Moitié-moitié pour un levain liquide à 100 %. Si la source ne donne pas l’hydratation, l’hypothèse est affichée.'),
   v('Fin d’apprêt', 'au bord du moule', 'confirme', ['philippe', 'loaf', 'dubocal']),
-  v('Durées à une autre température', 'doublées pour 8 °C de moins', 'estimation', [], 'Règle approximative ; les étapes concernées portent la mention « Provisoire ».'),
+  v('Durées à une autre température', 'doublées pour 8 °C de moins', 'estimation', [], 'Règle approximative ; les étapes concernées portent la mention « Estimation ».'),
   v('Pain de mie en moule cube', 'un seul pâton carré, soudure en dessous', 'estimation', [], 'Adapté : les sources ne traitent que des moules longs.'),
   v('Autres moules non longs', '1 boule en cylindre, 4 boules de brioche en cube ou en cylindre', 'estimation', [], 'Adapté : les sources ne traitent que des moules longs.'),
 ]

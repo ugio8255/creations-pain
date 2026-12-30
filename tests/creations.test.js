@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { CATEGORIES, CREATIONS, estProvisoire, nomIngredient, parVolume } from '../src/creations/index.js'
+import { CATEGORIES, CREATIONS, estProvisoire, HORS_MENU, MENU, nomIngredient, parVolume } from '../src/creations/index.js'
 import { adapterDuree, calibrer, hauteurMoule, NOUVEAU_MOULE, peser, pourcentages as pct, repartir, totaux, volumeMoule } from '../src/lib/calculs.js'
 import { cleReglage, doser, MODES } from '../src/lib/dosage.js'
 import { construireGuide as guide } from '../src/lib/guide.js'
@@ -164,6 +164,21 @@ test('provisoire : les 9 créations de niveau B, chacune avec ses limites', () =
   assert.deepEqual(ids.filter((x) => estProvisoire(CREATIONS[x])).sort(), ['briocheLevain', 'campagneMoule', 'focacciaLevain', 'kouglof', 'multicereales', 'naan', 'painRaisins', 'shokupan', 'westphalien'])
   for (const x of ids) if (estProvisoire(CREATIONS[x])) assert.ok(CREATIONS[x].limites.length, x)
   for (const x of ['painChocolat', 'painRaisins']) assert.ok(CREATIONS[x].cuisson.provisoire && SOURCES[CREATIONS[x].cuisson.source])
+})
+test('menu : exactement 20 créations, aucune provisoire, les 9 retirées gardées hors menu', () => {
+  const menu = Object.keys(MENU)
+  assert.equal(menu.length, 20); assert.ok(menu.every((id) => !estProvisoire(MENU[id])))
+  assert.deepEqual([...HORS_MENU].sort(), ids.filter((id) => estProvisoire(CREATIONS[id])).sort())
+  assert.ok(HORS_MENU.every((id) => !(id in MENU) && CREATIONS[id].sources.length && Object.keys(CREATIONS[id].pesees).length))
+  assert.deepEqual(Object.keys(CATEGORIES).map((k) => menu.filter((x) => MENU[x].categorie === k).length), [3, 6, 4, 4, 3])
+})
+test('création retirée encore enregistrée : bascule sur le pain de mie au levain, données gardées', () => {
+  for (const id of HORS_MENU) {
+    const reglages = { [cleReglage(id, 'a')]: { coef: 333, origine: 'manuel' }, 'mieLevain|a': { coef: 377, origine: 'manuel' } }
+    const r = reparer({ ...etat({ creation: id, mode: CREATIONS[id].modes[0], reglages, etapes: { [id]: ['e1'] } }) })
+    assert.equal(r.creation, 'mieLevain'); assert.equal(doser(r).poids, 1633)
+    assert.deepEqual(r.reglages, reglages); assert.deepEqual(r.moules, [cube, long, rond]); assert.deepEqual(r.etapes, { [id]: ['e1'] })
+  }
 })
 test('créations à ne pas ajouter encore : absentes', () => {
   const noms = ids.map((x) => CREATIONS[x].nom).join(' | ')

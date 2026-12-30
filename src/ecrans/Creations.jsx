@@ -1,5 +1,5 @@
 import { useId, useState } from 'react'
-import { CATEGORIES, CREATIONS, estProvisoire, nomIngredient, parVolume } from '../creations/index.js'
+import { CATEGORIES, CREATIONS, estProvisoire, MENU, nomIngredient, parVolume } from '../creations/index.js'
 import { calibrer, COEF, COTE, FORMES_MOULE, hauteurMoule, NOUVEAU_MOULE, pourcentages, somme, totaux, volumeMoule } from '../lib/calculs.js'
 import { cleReglage, COTE_PLAQUE, doser, formule, MODES, NOMBRE, POIDS_CREATION, POIDS_PIECE, reglagePieces, reglagePlaque, TEMP } from '../lib/dosage.js'
 import { construireGuide } from '../lib/guide.js'
@@ -9,7 +9,7 @@ import { Avis, Choix, Nombre } from '../champs.jsx'
 import Fiche from './Fiche.jsx'
 
 const formes = Object.entries(FORMES_MOULE).map(([id, f]) => ({ id, nom: f.nom }))
-const Provisoire = () => <span className="confiance estimation">Provisoire</span>
+const Estimation = () => <span className="confiance estimation">Estimation</span>
 
 const dimensions = (m) => ({
   cube: `cube de ${fmtPct(m.longueur)} cm`,
@@ -105,7 +105,7 @@ export default function Creations({ c, maj }) {
   )
 }
 
-/** Toutes les créations du catalogue, rangées par catégorie. */
+/** Les créations proposées, rangées par catégorie. */
 function MenuCreations({ valeur, onChange }) {
   const id = useId()
   return (
@@ -114,7 +114,7 @@ function MenuCreations({ valeur, onChange }) {
       <select id={id} value={valeur} onChange={(e) => onChange(e.target.value)}>
         {Object.entries(CATEGORIES).map(([cat, nom]) => (
           <optgroup key={cat} label={nom}>
-            {Object.entries(CREATIONS).filter(([, x]) => x.categorie === cat).map(([k, x]) => (
+            {Object.entries(MENU).filter(([, x]) => x.categorie === cat).map(([k, x]) => (
               <option key={k} value={k}>{x.nom}{estProvisoire(x) ? ' (provisoire)' : ''}</option>
             ))}
           </optgroup>
@@ -251,7 +251,7 @@ function Doses({ c, d, creation }) {
           : creation.baseFarine ? '' : `Farine totale : ${fmtPct(d.totaux.farine)} g. `}
         Pourcentages sur {creation.baseFarine ?? 'la farine totale'}.{d.pesees.oeufs ? ' Un œuf sans coquille pèse environ 50 g.' : ''}
       </p>
-      {levain?.hypothese && <p className="aide"><Provisoire /> Calcul fait pour un levain à {fmtN(levain.hydratation)} % d'hydratation : c'est une hypothèse, la source ne le précise pas. Utiliser un levain à {fmtN(levain.hydratation)} %.</p>}
+      {levain?.hypothese && <p className="aide"><Estimation /> Calcul fait pour un levain à {fmtN(levain.hydratation)} % d'hydratation : c'est une hypothèse, la source ne le précise pas. Utiliser un levain à {fmtN(levain.hydratation)} %.</p>}
     </section>
   )
 }
@@ -282,7 +282,7 @@ function Coefficient({ c, d, creation, maj }) {
       <table>
         <tbody>
           <tr><th scope="row">Source</th><td>{k?.source ? `${fmtN(k.source)} g/L` : 'non établi'}</td></tr>
-          <tr><th scope="row">Départ de l'application</th><td>{k ? <>{k.provisoire && <Provisoire />} {fmtN(k.defaut)} g/L</> : 'aucun'}</td></tr>
+          <tr><th scope="row">Départ de l'application</th><td>{k ? <>{k.provisoire && <Estimation />} {fmtN(k.defaut)} g/L</> : 'aucun'}</td></tr>
           <tr><th scope="row">Personnel, pour ce moule</th><td>{personnel ? `${fmtN(personnel.coef)} g/L` : 'aucun'}</td></tr>
         </tbody>
       </table>
@@ -349,7 +349,7 @@ function Guide({ c, d, maj }) {
                 <span><b>{i + 1}. {e.titre}</b>{e.duree && <small>{e.duree}</small>}</span>
               </label>
               <p>{e.texte}</p>
-              {(e.provisoire || e.note) && <p className="aide">{e.provisoire && <Provisoire />} {e.note}</p>}
+              {(e.provisoire || e.note) && <p className="aide">{e.provisoire && <Estimation />} {e.note}</p>}
             </li>
           )
         })}

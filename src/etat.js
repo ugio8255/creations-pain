@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { CREATIONS } from './creations/index.js'
+import { CREATIONS, MENU, REPLI } from './creations/index.js'
 import { COTE_PLAQUE, MODES, NOMBRE, POIDS_CREATION, POIDS_PIECE, TEMP } from './lib/dosage.js'
 import { borner, lireMoules, lireReglages, objet } from './lib/transfert.js'
 
@@ -28,7 +28,7 @@ export function reparer(lu) {
   const nombre = (k) => (Number.isFinite(c[k]) ? c[k] : base[k])
   const moules = lireMoules(c.moules)
   return {
-    creation: Object.hasOwn(CREATIONS, c.creation) ? c.creation : base.creation,
+    creation: Object.hasOwn(MENU, c.creation) ? c.creation : Object.hasOwn(CREATIONS, c.creation) ? REPLI : base.creation,
     mode: Object.hasOwn(MODES, c.mode) ? c.mode : base.mode,
     moule: moules.some((m) => m.id === c.moule) ? c.moule : moules[0]?.id ?? '',
     poids: Math.round(borner(nombre('poids'), POIDS_CREATION)),

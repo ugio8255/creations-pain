@@ -1,4 +1,4 @@
-import { CATEGORIES, CREATIONS, estProvisoire, nomIngredient } from '../creations/index.js'
+import { CATEGORIES, MENU, estProvisoire, nomIngredient } from '../creations/index.js'
 import { calibrer, pourcentages, totaux } from '../lib/calculs.js'
 import { VALEURS_COMMUNES } from '../lib/sources.js'
 import { fmtN, fmtPct } from '../lib/format.js'
@@ -13,7 +13,7 @@ export default function Aide() {
         <dl className="definitions">
           <dt>Confirmé</dt><dd>Lu dans au moins une source citée, sans contradiction relevée.</dd>
           <dt>Varie selon les sources</dt><dd>Les sources donnent des chiffres différents.</dd>
-          <dt>Provisoire</dt><dd>Pas de source vérifiée : valeur estimée ou adaptée, à ajuster par l'expérience.</dd>
+          <dt>Estimation</dt><dd>Pas de source vérifiée : valeur estimée ou adaptée, à ajuster par l'expérience.</dd>
         </dl>
       </section>
 
@@ -41,7 +41,7 @@ export default function Aide() {
       {Object.entries(CATEGORIES).map(([cat, nom]) => (
         <section key={cat} className="rubrique">
           <h2>{nom}</h2>
-          {Object.entries(CREATIONS).filter(([, c]) => c.categorie === cat).map(([id, c]) => (
+          {Object.entries(MENU).filter(([, c]) => c.categorie === cat).map(([id, c]) => (
             <details key={id}>
               <summary>{c.nom}{estProvisoire(c) && <> <span className="confiance estimation">Provisoire</span></>}</summary>
               <div className="contenu">
