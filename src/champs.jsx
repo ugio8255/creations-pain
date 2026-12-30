@@ -38,7 +38,7 @@ export function Nombre({ label, unite, valeur, onChange, min, max, pas = 1, aide
             onBlur={quitter}
             onKeyDown={(e) => e.key === 'Enter' && e.target.blur()}
           />
-          <span className="unite">{unite}</span>
+          {unite && <span className="unite">{unite}</span>}
         </span>
         <button type="button" onClick={() => bouger(1)} disabled={valeur >= max} aria-label={`Augmenter : ${label}`}>+</button>
       </div>

@@ -2,9 +2,14 @@ import { appretBrioche, cuireBrioche, demoulerBrioche, faconnerBrioche, g, oeufs
 import { v } from '../lib/sources.js'
 
 export default {
-  nom: 'Brioche à la levure fraîche', categorie: 'brioche', confiance: 'varie',
+  nom: 'Brioche Nanterre', categorie: 'brioche', niveau: 'A', modes: ['moule', 'poids'],
+  agent: 'Levure fraîche',
   pesees: { farine: 270, oeufs: 162, levure: 10, beurre: 175, sucre: 37, sel: 5 },
-  coef: { defaut: 285, min: 285, max: 333, confiance: 'varie', note: 'La source de la formule donne 285 g/L pour ses trois moules.' },
+  coef: { source: 285, defaut: 285, min: 285, max: 333, note: 'Même valeur pour les trois moules de la source, en volume nominal.' },
+  noms: { farine: 'Farine (moitié T55, moitié gruau)', beurre: 'Beurre froid' },
+  conditions: 'Environ 659 g de pâte en 4 boules, moule de 30 × 11 × 7 cm, 2,31 litres.',
+  confiance: 'Moyenne à élevée.',
+  limites: ['Formule d’un MOF, reprise par un site qui dit avoir ajouté un peu de farine.', 'Moule aux bords inclinés : mesurer le volume à l’eau.'],
   coeur: [88, 93], poidsCuisson: [467, 660], sources: ['urraca'],
   valeurs: [
     v('Formule', 'complète', 'varie', ['urraca'], 'Recette d’un MOF, reprise par un site qui indique avoir ajouté un peu de farine. D’autres formules vont de 40 à 80 % de beurre.'),

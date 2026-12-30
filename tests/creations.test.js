@@ -1,19 +1,21 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { CATEGORIES, CREATIONS, estProvisoire, INGREDIENTS } from '../src/creations/index.js'
-import { adapterDuree, calibrer, hauteurMoule, NOUVEAU_MOULE, pourcentages as pct, repartir, totaux, volumeMoule } from '../src/lib/calculs.js'
-import { cleReglage, doser } from '../src/lib/dosage.js'
+import { CATEGORIES, CREATIONS, estProvisoire, nomIngredient, parVolume } from '../src/creations/index.js'
+import { adapterDuree, calibrer, hauteurMoule, NOUVEAU_MOULE, peser, pourcentages as pct, repartir, totaux, volumeMoule } from '../src/lib/calculs.js'
+import { cleReglage, doser, MODES } from '../src/lib/dosage.js'
 import { construireGuide as guide } from '../src/lib/guide.js'
 import { lireNombre } from '../src/lib/format.js'
 import { CONFIANCE, SOURCES, VALEURS_COMMUNES } from '../src/lib/sources.js'
 import { exporterMoules, fusionnerMoules, lireCalculateur, lireFichier } from '../src/lib/transfert.js'
 import { depart, reparer } from '../src/etat.js'
 
-const pourcentages = (id) => pct(CREATIONS[id].pesees)
+const pourcentages = (id) => pct(CREATIONS[id].pesees, CREATIONS[id].levain?.hydratation)
 const construireGuide = (id, d, t) => guide(CREATIONS[id], d, t)
 const proche = (a, b, tol = 0.01) => assert.ok(Math.abs(a - b) < tol, `${a} ≠ ${b}`)
 const somme = (o) => Object.values(o).reduce((a, b) => a + b, 0)
 const ids = Object.keys(CREATIONS)
+const exact = (d, poids) => proche(somme(d.pesees), poids, 1e-6)
+const volumiques = ids.filter((id) => parVolume(CREATIONS[id]))
 const cube = { ...NOUVEAU_MOULE, id: 'a', nom: 'Cube', forme: 'cube', longueur: 16.3, couvercle: true }
 const long = { ...NOUVEAU_MOULE, id: 'b', nom: 'Long', longueur: 30, largeur: 11, hauteur: 7 }
 const rond = { ...NOUVEAU_MOULE, id: 'c', nom: 'Rond', forme: 'cylindrique', diametre: 16, hauteur: 12 }
@@ -28,17 +30,17 @@ test('volume : cylindre et parallélépipède', () => {
   proche(volumeMoule(long), 2.31, 1e-9)
 })
 test('cube à 377 g/L : environ 1 633 g, somme des ingrédients exacte', () => {
-  for (const creation of ids) {
+  for (const creation of volumiques) {
     const d = doser(etat({ creation, reglages: { [cleReglage(creation, 'a')]: { coef: 377, origine: 'manuel' } } }))
-    assert.equal(d.poids, 1633); assert.equal(somme(d.pesees), 1633)
-    assert.ok(Object.values(d.pesees).every((g) => Number.isInteger(g) && g > 0))
+    assert.equal(d.poids, 1633); exact(d, 1633)
+    assert.ok(Object.values(d.pesees).every((g) => g > 0))
   }
 })
 test('dosage direct : tous les poids tombent juste et suivent la formule', () => {
   for (const creation of ids) for (const poids of [100, 333, 900, 10000]) {
-    const d = doser(etat({ creation, mode: 'poids', poids }))
-    assert.equal(somme(d.pesees), poids)
-    const source = CREATIONS[creation].pesees
+    const d = doser(etat({ creation, mode: CREATIONS[creation].tourage ? 'detrempe' : 'poids', poids }))
+    exact(d, poids)
+    const { source } = d
     for (const k of Object.keys(source)) assert.ok(Math.abs(d.pesees[k] - (poids * source[k]) / somme(source)) < 1)
   }
   assert.equal(doser(etat({ mode: 'poids', moules: [], moule: '' })).poids, 900)
@@ -55,7 +57,7 @@ test('coefficients de départ : ceux que donnent les moules des sources', () => 
   proche(900 / 2.43, CREATIONS.mieLevure.coef.defaut, 1)
   proche(somme(CREATIONS.briocheLevure.pesees) / volumeMoule(long), CREATIONS.briocheLevure.coef.defaut, 1)
   proche(850 / (9 * 4 * 4 * 0.016387064), CREATIONS.mieLevain.coef.defaut, 1)
-  for (const c of Object.values(CREATIONS)) assert.ok(c.coef.defaut >= c.coef.min && c.coef.defaut <= c.coef.max)
+  for (const { coef } of Object.values(CREATIONS)) if (coef?.min) assert.ok(coef.defaut >= coef.min && coef.defaut <= coef.max)
 })
 test('calibration : 323 g/L, moule 16,3 cm, obtenu 14,3 cm, environ 368 g/L', () => {
   assert.equal(Math.round(calibrer(323, 16.3, 14.3)), 368)
@@ -78,15 +80,12 @@ test('durées : fourchette de la source, sinon estimation signalée', () => {
   assert.ok(adapterDuree([60, 120], [24, 24], 28).duree[0] < 60)
 })
 test('guide : complet pour chaque création, chaque moule et sans moule', () => {
-  for (const creation of ids) for (const moule of ['a', 'b', 'c', '']) for (const t of [16, 24, 32]) {
-    const d = doser(etat({ creation, moule, mode: 'poids', poids: 900 }))
-    const e = construireGuide(creation, d, t)
+  for (const creation of ids) for (const moule of ['a', 'b', 'c', '']) for (const mode of CREATIONS[creation].modes.filter((m) => m !== 'moule')) for (const t of [16, 32]) {
+    const e = construireGuide(creation, doser(etat({ creation, moule, mode })), t)
     const cles = e.map((x) => x.id)
-    assert.equal(new Set(cles).size, cles.length)
-    assert.equal(cles.includes('levain'), creation.endsWith('Levain'))
-    for (const k of ['melange', 'pointage', 'faconnage', 'appret', 'cuisson', 'coeur', 'demoulage']) assert.ok(cles.includes(k), k)
-    assert.ok(!e.some((x) => /undefined|NaN|null/.test(`${x.titre}${x.texte}${x.duree ?? ''}`)))
-    if (creation === 'briocheLevain') assert.ok(e.find((x) => x.id === 'cuisson').provisoire)
+    assert.equal(new Set(cles).size, cles.length); assert.ok(cles.includes('cuisson') && cles.length >= 5, creation)
+    assert.ok(!e.some((x) => /undefined|NaN|null|[{}]/.test(`${x.titre}${x.texte}${x.duree ?? ''}`)), creation)
+    if (!CREATIONS[creation].guide) assert.match(e.find((x) => x.id === 'cuisson').texte, /Repère donné pour/)
   }
 })
 test('guide : couvercle, hauteur sous le bord et pâte trop lourde pour le repère', () => {
@@ -97,7 +96,7 @@ test('guide : couvercle, hauteur sous le bord et pâte trop lourde pour le repè
   assert.match(texte({ moule: 'b' }, 'cuisson').texte, /surveiller la couleur/)
 })
 test('guide : pain de mie en moule cube, un seul pâton carré, soudure en dessous', () => {
-  for (const id of ids.filter((x) => CREATIONS[x].categorie === 'mie')) {
+  for (const id of ['mieLevain', 'mieLevure', 'mieComplet']) {
     const f = construireGuide(id, doser(etat({ creation: id })), 24).find((e) => e.id === 'faconnage')
     assert.match(f.texte, /un seul pâton carré/); assert.match(f.texte, /soudure en dessous/)
     assert.doesNotMatch(f.texte, /quatre|4 (boules|pâtons)/); assert.ok(f.provisoire)
@@ -142,20 +141,110 @@ test('reprise des moules laissés par le Calculateur, sans rien y écrire', () =
   assert.deepEqual(lire(JSON.stringify({ recette: {}, creations: { moules: [cube], reglages: {} } })), { moules: [cube], reglages: {} })
   for (const x of [null, '{', '{}', '{"creations":{"moules":[]}}']) assert.equal(lire(x), null)
 })
-test('catalogue : chaque création est complète, sourcée et classée', () => {
-  const cles = [...VALEURS_COMMUNES]
+test('catalogue : 29 créations complètes, sourcées et classées, 20 A et 9 B', () => {
+  assert.equal(ids.length, 29); assert.equal(ids.filter((x) => CREATIONS[x].niveau === 'A').length, 20)
+  assert.deepEqual(Object.keys(CATEGORIES).map((k) => ids.filter((x) => CREATIONS[x].categorie === k).length), [7, 6, 6, 6, 4])
+  assert.equal(new Set(ids.map((x) => CREATIONS[x].nom)).size, 29)
+  const valeurs = [...VALEURS_COMMUNES]
   for (const [id, c] of Object.entries(CREATIONS)) {
-    assert.ok(c.nom && CATEGORIES[c.categorie] && CONFIANCE[c.confiance] && CONFIANCE[c.coef.confiance], id)
-    assert.ok(c.sources.length && c.sources.every((s) => SOURCES[s])); assert.ok(Object.keys(c.pesees).every((k) => INGREDIENTS[k]))
-    assert.ok(c.coeur.length === 2 && c.poidsCuisson.length === 2 && typeof c.guide === 'function')
-    assert.equal(Boolean(c.alerte), estProvisoire(c)); assert.ok(c.valeurs.length)
-    cles.push(...c.valeurs)
+    for (const k of ['nom', 'agent', 'conditions', 'confiance']) assert.ok(c[k], `${id} ${k}`)
+    assert.ok(['A', 'B'].includes(c.niveau) && Array.isArray(c.limites) && c.modes.every((m) => MODES[m]), id)
+    assert.ok(c.sources.length && c.sources.every((s) => /^https:/.test(SOURCES[s].url)), id)
+    assert.ok(Object.keys(c.pesees).every((k) => nomIngredient(c, k)), id)
+    assert.ok(typeof c.guide === 'function' ? c.coeur.length === 2 : c.cuisson.texte && c.cuisson.reference && c.etapes.length, id)
+    assert.ok(!c.modes.includes('pieces') || c.pieces.formats.length); assert.ok(!c.modes.includes('plaque') || c.plaque.coef)
+    valeurs.push(...(c.valeurs ?? []))
   }
-  for (const x of cles) {
+  for (const x of valeurs) {
     assert.ok(CONFIANCE[x.confiance] && x.sources.every((s) => SOURCES[s]), x.nom)
     if (!x.sources.length) assert.equal(x.confiance, 'estimation', x.nom)
   }
-  assert.ok(estProvisoire(CREATIONS.briocheLevain)); assert.equal(ids.filter((x) => estProvisoire(CREATIONS[x])).length, 1)
+})
+test('provisoire : les 9 créations de niveau B, chacune avec ses limites', () => {
+  assert.deepEqual(ids.filter((x) => estProvisoire(CREATIONS[x])).sort(), ['briocheLevain', 'campagneMoule', 'focacciaLevain', 'kouglof', 'multicereales', 'naan', 'painRaisins', 'shokupan', 'westphalien'])
+  for (const x of ids) if (estProvisoire(CREATIONS[x])) assert.ok(CREATIONS[x].limites.length, x)
+  for (const x of ['painChocolat', 'painRaisins']) assert.ok(CREATIONS[x].cuisson.provisoire && SOURCES[CREATIONS[x].cuisson.source])
+})
+test('créations à ne pas ajouter encore : absentes', () => {
+  const noms = ids.map((x) => CREATIONS[x].nom).join(' | ')
+  assert.doesNotMatch(noms, /pain au lait|olive|hot.?dog|praline|genix|cinnamon|cannelle|panettone|suisse|chinois|babka|g[ée]no|liban|piadin|chausson|palmier/i)
+})
+test('pourcentages : ceux du catalogue, levain décomposé', () => {
+  const attendu = {
+    mieLevain: { levain: 17.8, lait: 21.9, beurre: 11.9, miel: 6.9, sel: 1.8 }, mieComplet: { lait: 42.8, eau: 38.3, beurre: 14.4, fecule: 11.6 },
+    multicereales: { farine: 73.8, eau: 69.8, beurre: 13.2 }, westphalien: { seigle: 79, eau: 126.4 }, shokupan: { beurre: 18.2, sucre: 15.9, sel: 1.9 },
+    campagneMoule: { levain: 9.2 }, campagne: { farine: 81.8, seigle: 9.1, sel: 1.8 }, completT150: { sel: 1.4 }, cereales: { graines: 16.4 }, seigleNoix: { seigleMoyen: 33, farine: 34, sel: 1.8, noix: 25 },
+    burger: { eau: 47.1, levureInstantanee: 2.1 }, ciabatta: { farineBiga: 50, sel: 2 }, briocheNature: { oeufs: 60, sucre: 12, levure: 3.6 }, briocheLevain: { levain: 36.7, oeufsLait: 35.9, beurre: 32.7, cassonade: 18, sel: 1.3 },
+    briocheLevure: { beurre: 64.8, oeufs: 60, sucre: 13.7 }, briocheTressee: { beurre: 50 }, briochettesChocolat: { beurre: 60, lait: 5 }, kouglof: { raisins: 40, oeufs: 33.3, levure: 5.6 },
+    pizzaRomaine: { eau: 80, sel: 2.5 }, focaccia: { eau: 78.9 }, focacciaLevain: { levain: 54.9 }, pita: { eau: 66.9 }, naan: { yaourt: 29, eau: 19 },
+    croissant: { eau: 28, lait: 20, beurre: 25 }, painChocolat: { lait: 48, sucre: 12 }, painRaisins: { lait: 45, levainOuPate: 10 }, briocheFeuilletee: { farine: 62.5, lait: 36.6 },
+  }
+  for (const [id, x] of Object.entries(attendu)) for (const [k, p] of Object.entries(x)) proche(pourcentages(id)[k], p, 0.1)
+  for (const [id, eau] of Object.entries({ mieLevain: 48.2, campagneMoule: 73.8, campagne: 70.9, completT150: 69.7, cereales: 63.6, seigleNoix: 80, ciabatta: 75.2, focacciaLevain: 68.8 })) {
+    const t = totaux(CREATIONS[id].pesees, CREATIONS[id].levain?.hydratation)
+    proche((t.eau / t.farine) * 100, eau, 0.1)
+  }
+  const t = totaux(CREATIONS.completT150.pesees, 50)
+  proche(t.farine, 12666.67); proche(t.farineLevain, 2666.67)
+})
+test('poids de pâte vers farine totale', () => {
+  const d = doser(etat({ creation: 'campagne', mode: 'poids', poids: 1904 }))
+  proche(d.totaux.farine, 1100, 1); proche(d.facteur, 2)
+})
+test('coefficients g/L et g/cm² recalculés depuis les sources', () => {
+  const pullman = 9 * 4 * 4 * 0.016387064
+  assert.equal(Math.round(800 / pullman), CREATIONS.mieLevain.coef.source); assert.equal(CREATIONS.mieLevain.coef.defaut, 360)
+  assert.equal(Math.round(902 / pullman), CREATIONS.mieComplet.coef.source)
+  assert.equal(Math.round(1130 / pullman), CREATIONS.campagneMoule.coef.source)
+  assert.equal(Math.round(659 / 2.31), CREATIONS.briocheLevure.coef.source)
+  const plaque = (creation) => doser(etat({ creation, mode: 'plaque' }))
+  proche(CREATIONS.pizzaRomaine.plaque.coef, 0.559, 0.001); assert.equal(plaque('pizzaRomaine').surface, 2400); assert.equal(plaque('pizzaRomaine').poids, 1342)
+  proche(CREATIONS.focaccia.plaque.coef, 1.299, 0.001); proche(CREATIONS.focacciaLevain.plaque.coef, 1.399, 0.001)
+  assert.equal(plaque('focaccia').poids, 679); assert.equal(plaque('focacciaLevain').poids, 731)
+})
+test('moule : bloqué sans coefficient, débloqué par un essai personnel, absent si inadapté', () => {
+  const bloques = volumiques.filter((id) => !CREATIONS[id].coef)
+  assert.deepEqual(volumiques.filter((id) => CREATIONS[id].coef).sort(), ['briocheLevain', 'briocheLevure', 'campagneMoule', 'mieComplet', 'mieLevain', 'mieLevure'])
+  for (const creation of bloques) {
+    const d = doser(etat({ creation, mode: 'moule' }))
+    assert.equal(d.blocage, 'coefficient'); assert.equal(d.pesees, null)
+    const essai = doser(etat({ creation, mode: 'moule', reglages: { [cleReglage(creation, 'a')]: { coef: 300, origine: 'essai', hauteur: 16.3, avant: 300 } } }))
+    assert.equal(essai.poids, 1299)
+  }
+  for (const id of ids.filter((x) => ['pizza', 'viennoiserie'].includes(CREATIONS[x].categorie))) {
+    assert.ok(!parVolume(CREATIONS[id]) && !CREATIONS[id].coef); assert.notEqual(doser(etat({ creation: id, mode: 'moule' })).mode, 'moule')
+  }
+  assert.equal(CREATIONS.briocheNature.coef, undefined); assert.ok(CREATIONS.briocheLevain.coef.provisoire)
+})
+test('viennoiseries : détrempe et beurre de tourage séparés, par poids ou par pièces', () => {
+  for (const [creation, detrempe, tourage] of [['croissant', 1920, 500], ['painChocolat', 947, 250], ['painRaisins', 1897, 500], ['briocheFeuilletee', 2920, 900]]) {
+    const d = doser(etat({ creation, mode: 'detrempe', poids: detrempe }))
+    assert.deepEqual([d.poids, d.tourage], [detrempe, tourage]); assert.equal(d.pesees.beurre, CREATIONS[creation].pesees.beurre)
+    const p = doser(etat({ creation, mode: 'pieces' }))
+    proche(p.poids + p.tourage, p.pate, 1); proche(p.tourage / p.poids, tourage / detrempe, 0.001); assert.ok(CREATIONS[creation].geometrie)
+  }
+})
+test('pièces : nombre × poids de pâton', () => {
+  const p = (creation, x) => doser(etat({ creation, mode: 'pieces', pieces: { [creation]: x } }))
+  assert.equal(p('burger', { nombre: 6, poids: 128 }).poids, 768); assert.equal(p('pizzaNapolitaine', { nombre: 5, poids: 280 }).poids, 1400); assert.equal(p('pita').poids, 648)
+  exact(p('burger', { nombre: 6, poids: 128 }), 768)
+})
+test('petites doses : levure au dixième de gramme, somme toujours exacte', () => {
+  const p = peser(500, CREATIONS.campagne.pesees)
+  assert.equal(p.levure, 1.1); proche(somme(p), 500, 1e-6)
+  for (const id of ids) for (let x = 100; x < 1000; x += 37) { const q = peser(x, CREATIONS[id].pesees); proche(somme(q), x, 1e-6); assert.ok(Object.values(q).every((g) => g > 0)) }
+})
+test('fourchettes de la source : réglage borné et conservé', () => {
+  const r = reparer({ ...depart(), creation: 'pizzaNapolitaine', mode: 'pieces', ajustements: { pizzaNapolitaine: { farine: 9999, sel: 45, x: 1 }, inconnue: { a: 1 } }, pieces: { pita: { nombre: 0, poids: 'a' } }, plaques: { focaccia: { longueur: 30, largeur: 999 } } })
+  assert.deepEqual(r.ajustements, { pizzaNapolitaine: { farine: 1800, sel: 45 } }); assert.deepEqual(r.pieces, { pita: { nombre: 1 } }); assert.deepEqual(r.plaques, { focaccia: { longueur: 30, largeur: 120 } })
+  assert.equal(doser(r).source.farine, 1800)
+})
+test('mise à jour : une sauvegarde de la version 1 garde moules et coefficients personnels', () => {
+  const v1 = { creation: 'briocheLevure', mode: 'moule', moule: 'a', poids: 900, temperature: 24, moules: [cube], etapes: { briocheLevure: ['melange'] },
+    reglages: { 'mieLevain|a': { coef: 377, origine: 'manuel' }, 'briocheLevure|a': { coef: 300, origine: 'essai', hauteur: 15, avant: 285 } } }
+  const r = reparer(v1)
+  assert.deepEqual(r.moules, v1.moules); assert.deepEqual(r.reglages, v1.reglages); assert.deepEqual(r.etapes, v1.etapes)
+  assert.equal(doser(r).reglage.coef, 300); assert.equal(doser({ ...r, creation: 'mieLevain' }).reglage.coef, 377)
 })
 test('saisie française', () => {
   assert.equal(lireNombre('16,3'), 16.3); assert.equal(lireNombre('1 633'), 1633); assert.equal(lireNombre('a'), null)

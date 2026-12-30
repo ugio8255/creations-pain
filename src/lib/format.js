@@ -3,6 +3,7 @@ const n0 = nf(0), n1 = nf(1), n2 = nf(2)
 
 /** Grammes ou pourcentages : deux décimales sous 10, une au-delà. */
 export const fmtPct = (p) => (Math.abs(p) < 10 ? n2 : n1).format(p)
+export const fmtSurface = (n) => nf(3).format(n)
 export const fmtN = (n) => n0.format(n)
 
 export function fmtDuree(min) {

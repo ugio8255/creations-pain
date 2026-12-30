@@ -1,7 +1,8 @@
-import { CATEGORIES, CREATIONS, estProvisoire, INGREDIENTS } from '../creations/index.js'
-import { calibrer, pourcentages } from '../lib/calculs.js'
-import { CONFIANCE, SOURCES, VALEURS_COMMUNES } from '../lib/sources.js'
+import { CATEGORIES, CREATIONS, estProvisoire, nomIngredient } from '../creations/index.js'
+import { calibrer, pourcentages, totaux } from '../lib/calculs.js'
+import { VALEURS_COMMUNES } from '../lib/sources.js'
 import { fmtN, fmtPct } from '../lib/format.js'
+import { Liens, Valeurs } from './Sources.jsx'
 
 export default function Aide() {
   return (
@@ -26,19 +27,32 @@ export default function Aide() {
         <Valeurs liste={VALEURS_COMMUNES} />
       </section>
 
+      <section>
+        <h2>Façons de doser</h2>
+        <dl className="definitions">
+          <dt>Moule</dt><dd>Volume × coefficient en g/L. Bloqué si aucune source ne donne ce coefficient, jusqu'à un essai pesé dans le moule.</dd>
+          <dt>Pièces</dt><dd>Nombre × poids d'un pâton.</dd>
+          <dt>Plaque</dt><dd>Surface × coefficient en g/cm².</dd>
+          <dt>Détrempe</dt><dd>Pour les viennoiseries : le beurre de tourage est compté à part. Le volume d'un moule n'a pas de sens ici.</dd>
+          <dt>Poids de pâte</dt><dd>Le poids voulu est réparti selon la formule, hors ingrédients donnés en cuillères.</dd>
+        </dl>
+      </section>
+
       {Object.entries(CATEGORIES).map(([cat, nom]) => (
         <section key={cat} className="rubrique">
           <h2>{nom}</h2>
           {Object.entries(CREATIONS).filter(([, c]) => c.categorie === cat).map(([id, c]) => (
-            <div key={id} className="contenu">
-              <h3>{c.nom} <span className={`confiance ${c.confiance}`}>{CONFIANCE[c.confiance]}</span></h3>
-              {estProvisoire(c) && <p>{c.alerte}</p>}
-              <p>{Object.entries(pourcentages(c.pesees)).map(([k, p]) => `${INGREDIENTS[k].toLowerCase()} ${fmtPct(Math.round(p * 10) / 10)} %`).join(', ')}.</p>
-              <p className="aide">Source : <Liens ids={c.sources} /></p>
-              <Valeurs liste={c.valeurs} />
-            </div>
+            <details key={id}>
+              <summary>{c.nom}{estProvisoire(c) && <> <span className="confiance estimation">Provisoire</span></>}</summary>
+              <div className="contenu">
+                <p>{Object.entries(pourcentages(c.pesees, c.levain?.hydratation)).map(([k, p]) => `${nomIngredient(c, k)} ${fmtPct(Math.round(p * 10) / 10)} %`).join(', ')}{c.tourage && `, ${c.tourage.nom} (tourage) ${fmtPct(Math.round((c.tourage.g / totaux(c.pesees).farine) * 1000) / 10)} %`}.</p>
+                {c.baseFarine && <p className="aide">Pourcentages sur {c.baseFarine}.</p>}
+                <p className="aide">Confiance : {c.confiance}</p>
+                <p className="aide">Source : <Liens ids={c.sources} /></p>
+              </div>
+            </details>
           ))}
-          <p className="aide">Pourcentages sur la farine totale, levain compris.</p>
+          <p className="aide">Pourcentages sur la farine totale, levain compris. Les limites de chaque création sont dans sa fiche.</p>
         </section>
       ))}
 
@@ -47,25 +61,5 @@ export default function Aide() {
         <p>Les moules, les coefficients et les étapes cochées restent dans ce navigateur, sans compte. Exporter les moules pour les copier sur un autre appareil ou en garder une sauvegarde.</p>
       </section>
     </>
-  )
-}
-
-const Liens = ({ ids }) => ids.map((s, i) => <span key={s}>{i > 0 && ' ; '}<a href={SOURCES[s].url} target="_blank" rel="noreferrer">{SOURCES[s].nom}</a></span>)
-
-function Valeurs({ liste }) {
-  return (
-    <details>
-      <summary>Valeurs, sources et confiance</summary>
-      <ul className="valeurs">
-        {liste.map((v) => (
-          <li key={v.nom}>
-            <p><b>{v.nom}</b> <span className={`confiance ${v.confiance}`}>{CONFIANCE[v.confiance]}</span></p>
-            <p>{v.valeur}</p>
-            {v.note && <p className="aide">{v.note}</p>}
-            <p className="aide">{v.sources.length ? <Liens ids={v.sources} /> : 'Sans source vérifiée.'}</p>
-          </li>
-        ))}
-      </ul>
-    </details>
   )
 }

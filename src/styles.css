@@ -99,6 +99,11 @@ thead tr > *, table > tbody:first-child > tr:first-child > * { border-top: 0; pa
 tfoot tr > * { border-top: 2px solid var(--encre); font-weight: 700; padding-bottom: 0; }
 
 .jours { list-style: none; }
+.liste { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+td .confiance { white-space: normal; }
+caption { font-weight: 600; }
+table > caption + tbody > tr:first-child > * { border-top: 1px solid var(--trait); padding-top: 8px; }
+tbody td:empty { padding: 0; }
 .jours li { padding: 12px 0; border-top: 1px solid var(--trait); display: grid; gap: 4px; }
 .jours li:last-child { padding-bottom: 0; }
 .jours label { display: flex; gap: 12px; align-items: center; min-height: 44px; cursor: pointer; }

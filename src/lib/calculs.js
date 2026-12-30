@@ -20,19 +20,21 @@ export function volumeMoule(m) {
 
 export const somme = (o) => Object.values(o).reduce((a, b) => a + b, 0)
 
-/** Totaux, levain liquide (100 %) décomposé en farine et eau. */
-export function totaux(pesees) {
-  const moitie = (pesees.levain ?? 0) / 2
-  return {
-    farineLevain: moitie, eauLevain: moitie,
-    farine: (pesees.farine ?? 0) + (pesees.farineComplete ?? 0) + moitie,
-    eau: (pesees.eau ?? 0) + moitie,
-  }
+const FARINES = ['farine', 'farine2', 'farineComplete', 'seigle', 'seigleMoyen', 'farineBiga', 'farineTangzhong']
+const EAUX = ['eau', 'eauBiga', 'eauTangzhong']
+const total = (pesees, cles) => cles.reduce((s, k) => s + (pesees[k] ?? 0), 0)
+
+/** Totaux, levain décomposé en farine et eau selon son hydratation (%). */
+export function totaux(pesees, hydratation = 100) {
+  const levain = pesees.levain ?? 0
+  const farineLevain = levain / (1 + hydratation / 100)
+  const eauLevain = levain - farineLevain
+  return { farineLevain, eauLevain, farine: total(pesees, FARINES) + farineLevain, eau: total(pesees, EAUX) + eauLevain }
 }
 
 /** Pourcentages du boulanger : farine totale, levain compris = 100 %. */
-export function pourcentages(pesees) {
-  const f = totaux(pesees).farine
+export function pourcentages(pesees, hydratation) {
+  const f = totaux(pesees, hydratation).farine
   return Object.fromEntries(Object.entries(pesees).map(([k, g]) => [k, (g / f) * 100]))
 }
 
@@ -45,6 +47,21 @@ export function repartir(poids, parts) {
   const reste = total - somme(res)
   exacts.sort((a, b) => (b[1] % 1) - (a[1] % 1)).slice(0, reste).forEach(([k]) => { res[k] += 1 })
   return res
+}
+
+/**
+ * Pesées d'un poids entier. Un ingrédient de moins de 5 g est donné au dixième, pour ne pas
+ * arrondir la levure de moitié ; le plus gros ingrédient absorbe l'écart et la somme reste exacte.
+ */
+export function peser(poids, parts) {
+  const cible = Math.round(poids)
+  const s = somme(parts)
+  const fins = Object.fromEntries(Object.entries(parts).filter(([, p]) => (cible * p) / s < 5).map(([k, p]) => [k, Math.max(1, Math.round((cible * p * 10) / s))]))
+  if (!Object.keys(fins).length) return repartir(cible, parts)
+  const reste = cible * 10 - somme(fins) // en dixièmes de gramme
+  const entiers = repartir(Math.floor(reste / 10), Object.fromEntries(Object.entries(parts).filter(([k]) => !(k in fins))))
+  const gros = Object.keys(entiers).reduce((a, b) => (entiers[b] > entiers[a] ? b : a))
+  return Object.fromEntries(Object.keys(parts).map((k) => [k, k in fins ? fins[k] / 10 : k === gros ? (entiers[k] * 10 + (reste % 10)) / 10 : entiers[k]]))
 }
 
 /** Coefficient corrigé après essai : coefficient × hauteur du moule ÷ hauteur obtenue. */

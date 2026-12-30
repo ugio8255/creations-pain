@@ -2,9 +2,13 @@ import { appretMie, cuire, demouler, faconnerMie, g } from '../lib/guide.js'
 import { v } from '../lib/sources.js'
 
 export default {
-  nom: 'Pain de mie à la levure fraîche', categorie: 'mie', confiance: 'confirme',
+  nom: 'Pain de mie à la levure fraîche', categorie: 'mie', niveau: 'A', modes: ['moule', 'poids'],
+  agent: 'Levure fraîche',
   pesees: { farine: 500, eau: 100, lait: 200, levure: 20, beurre: 50, sucre: 20, sel: 10 },
-  coef: { defaut: 370, min: 245, max: 371, confiance: 'varie', note: 'La source de la formule donne environ 370 g/L, moule fermé.' },
+  coef: { defaut: 370, min: 245, max: 371, note: 'Calculé à partir des contenances annoncées des moules (2,43 et 4 litres) ; dimensions intérieures non vérifiées.' },
+  conditions: 'Environ 900 g de pâte, moule à pain de mie avec couvercle, présenté comme 27 × 10 cm.',
+  confiance: 'Élevée pour la formule, moyenne pour l’origine du coefficient.',
+  limites: ['Coefficient à confirmer en mesurant le volume du moule à l’eau.'],
   coeur: [88, 95], poidsCuisson: [900, 1150], sources: ['philippe'],
   valeurs: [
     v('Formule', 'complète', 'confirme', ['philippe'], 'Lait et eau donnés en centilitres, comptés à 10 g par cl.'),
