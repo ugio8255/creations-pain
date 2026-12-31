@@ -3,10 +3,11 @@ import { CATEGORIES, CREATIONS, estProvisoire, MENU, nomIngredient, parVolume } 
 import { calibrer, COEF, COTE, FORMES_MOULE, hauteurMoule, NOUVEAU_MOULE, pourcentages, somme, totaux, volumeMoule } from '../lib/calculs.js'
 import { cleReglage, COTE_PLAQUE, doser, formule, MODES, NOMBRE, POIDS_CREATION, POIDS_PIECE, reglagePieces, reglagePlaque, TEMP } from '../lib/dosage.js'
 import { construireGuide } from '../lib/guide.js'
-import { exporterMoules, fusionnerMoules, lireCalculateur, lireFichier } from '../lib/transfert.js'
 import { fmtN, fmtPct, fmtPlage, fmtSurface } from '../lib/format.js'
 import { Avis, Choix, Nombre } from '../champs.jsx'
+import Farines from './Farines.jsx'
 import Fiche from './Fiche.jsx'
+import { Reprise } from './Transfert.jsx'
 
 const formes = Object.entries(FORMES_MOULE).map(([id, f]) => ({ id, nom: f.nom }))
 const Estimation = () => <span className="confiance estimation">Estimation</span>
@@ -16,12 +17,6 @@ const dimensions = (m) => ({
   cylindrique: `Ø ${fmtPct(m.diametre)} × ${fmtPct(m.hauteur)} cm`,
   rectangulaire: `${fmtPct(m.longueur)} × ${fmtPct(m.largeur)} × ${fmtPct(m.hauteur)} cm`,
 }[m.forme])
-
-function telecharger(texte) {
-  const url = URL.createObjectURL(new Blob([texte], { type: 'application/json' }))
-  Object.assign(document.createElement('a'), { href: url, download: 'moules-pain.json' }).click()
-  setTimeout(() => URL.revokeObjectURL(url), 10000)
-}
 
 export default function Creations({ c, maj }) {
   const [edition, setEdition] = useState(null) // moule en cours de saisie
@@ -84,7 +79,7 @@ export default function Creations({ c, maj }) {
               ))}
             </ul>
             <button type="button" className="bouton" onClick={() => setEdition({ ...NOUVEAU_MOULE, id: `m${Date.now()}` })}>Ajouter un moule</button>
-            <Transfert c={c} maj={maj} />
+            <Reprise c={c} maj={maj} />
           </section>
         )}
 
@@ -97,6 +92,7 @@ export default function Creations({ c, maj }) {
       {!d.pesees
         ? d.blocage === 'moule' && <Avis titre="Choisir un moule">Les doses s'afficheront dès qu'un moule sera enregistré et sélectionné. Autre possibilité : doser pour un poids de pâte.</Avis>
         : <Doses c={c} d={d} creation={creation} />}
+      <Farines id={c.creation} sources={creation.sources} />
 
       {d.moule && d.coefReel && <Coefficient key={cleReglage(c.creation, d.moule.id)} c={c} d={d} creation={creation} maj={maj} />}
       {d.pesees && <Guide c={c} d={d} maj={maj} />}
@@ -121,46 +117,6 @@ function MenuCreations({ valeur, onChange }) {
         ))}
       </select>
     </div>
-  )
-}
-
-function Transfert({ c, maj }) {
-  const [message, setMessage] = useState(null)
-  const id = useId()
-  const pluriel = (n) => (n > 1 ? 's' : '')
-  const reprendre = (lu) => {
-    const { ajoutes, ignores, ...suite } = fusionnerMoules(c, lu)
-    maj(suite)
-    setMessage({ titre: `${ajoutes} moule${pluriel(ajoutes)} ajouté${pluriel(ajoutes)}`, texte: ignores ? `${ignores} déjà présent${pluriel(ignores)}, laissé${pluriel(ignores)} tel${pluriel(ignores)} quel${pluriel(ignores)}.` : 'Les coefficients enregistrés ont été repris.' })
-  }
-  const importer = async (e) => {
-    const champ = e.target
-    const fichier = champ.files[0]
-    if (!fichier) return
-    try {
-      reprendre(lireFichier(await fichier.text()))
-    } catch (err) {
-      setMessage({ niveau: 'attention', titre: 'Importation impossible', texte: err.message })
-    }
-    champ.value = '' // permet de choisir à nouveau le même fichier
-  }
-  const ancien = lireCalculateur()
-  const aReprendre = ancien ? fusionnerMoules(c, ancien).ajoutes : 0
-  return (
-    <>
-      {aReprendre > 0 && (
-        <Avis titre="Moules trouvés dans le Calculateur">
-          <span>{aReprendre} moule{pluriel(aReprendre)} enregistré{pluriel(aReprendre)} dans ce navigateur par le Calculateur pain. L'original y reste.</span>
-          <button type="button" className="bouton" onClick={() => reprendre(ancien)}>Reprendre ici</button>
-        </Avis>
-      )}
-      {message && <div role="status"><Avis niveau={message.niveau} titre={message.titre}>{message.texte}</Avis></div>}
-      <div className="actions">
-        <label className="fichier" htmlFor={id}>Importer des moules</label>
-        <input id={id} className="sr" type="file" accept=".json,application/json" onChange={importer} />
-        {c.moules.length > 0 && <button type="button" className="lien" onClick={() => telecharger(exporterMoules(c))}>Exporter mes moules</button>}
-      </div>
-    </>
   )
 }
 

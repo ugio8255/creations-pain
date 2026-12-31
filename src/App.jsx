@@ -17,7 +17,7 @@ export default function App() {
       <header><h1>{onglet === 'aide' ? ONGLETS.aide : 'Créations pain'}</h1></header>
       <main>
         {!sauve && <p className="avis danger" role="alert">Sauvegarde impossible dans ce navigateur : les réglages seront perdus à la fermeture.</p>}
-        {onglet === 'aide' ? <Aide /> : <Creations c={etat} maj={maj} />}
+        {onglet === 'aide' ? <Aide c={etat} maj={maj} /> : <Creations c={etat} maj={maj} />}
         <p className="version">Version {__APP_VERSION__}</p>
       </main>
       <nav aria-label="Modules">

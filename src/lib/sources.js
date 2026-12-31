@@ -7,7 +7,7 @@ export const SOURCES = {
   wordloaf: { nom: 'Wordloaf, taille des moules', url: 'https://wordloaf.substack.com/p/size-matters' },
   dubocal: { nom: 'Du bocal à l’assiette, brioche Nanterre', url: 'https://dubocalalassiette.fr/blog/brioche-nanterre-moule/' },
   thermo: { nom: 'ThermoWorks, brioche', url: 'https://blog.thermoworks.com/brioche-cinnamon-roll-temperatures/' },
-  kaComplet: { nom: 'King Arthur, pain de mie complet', url: 'https://www.kingarthurbaking.com/recipes/print/18361' },
+  kaComplet: { nom: 'King Arthur Baking, « A Smaller 100% Whole Wheat Pain de Mie »', url: 'https://www.kingarthurbaking.com/recipes/print/18361' },
   kaMulti: { nom: 'King Arthur, Multigrain Loaf', url: 'https://www.kingarthurbaking.com/recipes/print/13336' },
   kaWestphalien: { nom: 'King Arthur, Westphalian Rye Bread', url: 'https://www.kingarthurbaking.com/recipes/print/13866' },
   kaShokupan: { nom: 'King Arthur, Japanese Milk Bread', url: 'https://www.kingarthurbaking.com/recipes/print/38866' },
@@ -35,6 +35,15 @@ export const SOURCES = {
   mcBoulangerie: { nom: 'Mention Complémentaire Boulangerie Spécialisée, sujet 2018', url: 'https://bnseep.eduscol.education.fr/ressources/examens/sujets/18/010/2210700/E2/U2_SUJET.pdf' },
   cormanRaisins: { nom: 'Corman, pain aux raisins', url: 'https://www.corman.pro/int/fr/chefs/recettes-et-inspirations/recettes/pain-aux-raisins/' },
   elleVireBrioche: { nom: 'Elle & Vire Professionnel, brioches feuilletées', url: 'https://www.elle-et-vire.com/int/fr/pro/recettes/brioches-feuilletees-caramel/' },
+  // Fiches de farines
+  kaGolden: { nom: 'King Arthur, fiche Golden Wheat Flour', url: 'https://shop.kingarthurbaking.com/items/golden-wheat-flour' },
+  kaGoldenSac: { nom: 'King Arthur, sachet Golden Wheat (12,2 %)', url: 'https://shop.kingarthurbaking.com/content/packaging/305555.pdf' },
+  kaFarinePain: { nom: 'King Arthur, fiche Bread Flour (12,7 % et 11,7 %)', url: 'https://shop.kingarthurbaking.com/items/bread-flour' },
+  kaGalahad: { nom: 'King Arthur, fiche Sir Galahad', url: 'https://www.kingarthurbaking.com/pro/products/sir-galahad' },
+  typesFarine: { nom: 'Confédération de la boulangerie, types de farine', url: 'https://espace-pain.info/wp-content/uploads/2025/07/7_Fiche-farine-La-farine-des-farines.pdf' },
+  gruauInao: { nom: 'INAO, farine de gruau Label Rouge', url: 'https://inao.gouv.fr/sites/default/files/2024-10/CP_INAO_LR_Farine-Gruau.pdf' },
+  juliette: { nom: 'Meilleur du Chef, farine Juliette T45', url: 'https://www.meilleurduchef.com/fr/achat/epicerie/sucre/farine-fecule/bas-farine-ble-type-45.html' },
+  bagatelle: { nom: 'Meilleur du Chef, gruau Bagatelle T45', url: 'https://www.meilleurduchef.com/fr/achat/epicerie/sucre/farine-fecule/mmy-farine-gruau-t45.html' },
 }
 
 export const CONFIANCE = { confirme: 'Confirmé', varie: 'Varie selon les sources', estimation: 'Estimation' }

@@ -3,8 +3,9 @@ import { calibrer, pourcentages, totaux } from '../lib/calculs.js'
 import { VALEURS_COMMUNES } from '../lib/sources.js'
 import { fmtN, fmtPct } from '../lib/format.js'
 import { Liens, Valeurs } from './Sources.jsx'
+import Transfert from './Transfert.jsx'
 
-export default function Aide() {
+export default function Aide({ c: etat, maj }) {
   return (
     <>
       <section>
@@ -57,8 +58,9 @@ export default function Aide() {
       ))}
 
       <section>
-        <h2>Mes données</h2>
-        <p>Les moules, les coefficients et les étapes cochées restent dans ce navigateur, sans compte. Exporter les moules pour les copier sur un autre appareil ou en garder une sauvegarde.</p>
+        <h2>Sauvegarde et transfert des moules</h2>
+        <p>Les moules et leurs coefficients sont enregistrés seulement dans ce navigateur, sur cet appareil, et ne se synchronisent pas : l'exportation sert à les sauvegarder ou à les copier vers un autre appareil ou navigateur.</p>
+        <Transfert c={etat} maj={maj} />
       </section>
     </>
   )
