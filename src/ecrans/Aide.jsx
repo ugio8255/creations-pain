@@ -3,6 +3,7 @@ import { calibrer, pourcentages, totaux } from '../lib/calculs.js'
 import { VALEURS_COMMUNES } from '../lib/sources.js'
 import { fmtN, fmtPct } from '../lib/format.js'
 import { Liens, Valeurs } from './Sources.jsx'
+import GuideGestes from './GuideGestes.jsx'
 import Transfert from './Transfert.jsx'
 
 export default function Aide({ c: etat, maj }) {
@@ -38,6 +39,8 @@ export default function Aide({ c: etat, maj }) {
           <dt>Poids de pâte</dt><dd>Le poids voulu est réparti selon la formule, hors ingrédients donnés en cuillères.</dd>
         </dl>
       </section>
+
+      <GuideGestes />
 
       {Object.entries(CATEGORIES).map(([cat, nom]) => (
         <section key={cat} className="rubrique">

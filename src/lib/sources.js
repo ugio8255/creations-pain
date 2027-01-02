@@ -35,6 +35,18 @@ export const SOURCES = {
   mcBoulangerie: { nom: 'Mention Complémentaire Boulangerie Spécialisée, sujet 2018', url: 'https://bnseep.eduscol.education.fr/ressources/examens/sujets/18/010/2210700/E2/U2_SUJET.pdf' },
   cormanRaisins: { nom: 'Corman, pain aux raisins', url: 'https://www.corman.pro/int/fr/chefs/recettes-et-inspirations/recettes/pain-aux-raisins/' },
   elleVireBrioche: { nom: 'Elle & Vire Professionnel, brioches feuilletées', url: 'https://www.elle-et-vire.com/int/fr/pro/recettes/brioches-feuilletees-caramel/' },
+  // Rabats et façonnage
+  kaMie: { nom: 'King Arthur Baking School, Pain de Mie (cahier de cours)', url: 'https://shop.kingarthurbaking.com/content/class-pdfs/Bread-Baking-Basics-Workbook-King-Arthur-Baking.pdf' },
+  nanterre: { nom: 'Meilleur du Chef, brioche Nanterre', url: 'https://www.meilleurduchef.com/fr/recette/brioche-nanterre.html' },
+  inbpDefauts: { nom: 'INBP, Défauts des pains', url: 'https://www.inbp.com/wp-content/uploads/2020/03/2016-01-supplement-technique-inbp-defauts-des-pains.pdf' },
+  loafRabats: { nom: 'The Perfect Loaf, rabats', url: 'https://www.theperfectloaf.com/guides/how-to-stretch-and-fold-sourdough/' },
+  loafPointage: { nom: 'The Perfect Loaf, pointage', url: 'https://www.theperfectloaf.com/guides/the-ultimate-guide-to-bread-dough-bulk-fermentation/' },
+  loafPreforme: { nom: 'The Perfect Loaf, préfaçonnage', url: 'https://www.theperfectloaf.com/guides/how-to-preshape-bread-dough/' },
+  loafFormes: { nom: 'The Perfect Loaf, façonnage', url: 'https://www.theperfectloaf.com/guides/shaping-bread-dough/' },
+  loafBoule: { nom: 'The Perfect Loaf, boule', url: 'https://www.theperfectloaf.com/guides/shaping-a-boule/' },
+  loafBatard: { nom: 'The Perfect Loaf, bâtard', url: 'https://www.theperfectloaf.com/guides/shaping-a-batard/' },
+  loafMoule: { nom: 'The Perfect Loaf, pain en moule', url: 'https://www.theperfectloaf.com/guides/shaping-a-pan-loaf/' },
+  loafAppret: { nom: 'The Perfect Loaf, apprêt', url: 'https://www.theperfectloaf.com/guides/proofing-bread-dough/' },
   // Fiches de farines
   kaGolden: { nom: 'King Arthur, fiche Golden Wheat Flour', url: 'https://shop.kingarthurbaking.com/items/golden-wheat-flour' },
   kaGoldenSac: { nom: 'King Arthur, sachet Golden Wheat (12,2 %)', url: 'https://shop.kingarthurbaking.com/content/packaging/305555.pdf' },

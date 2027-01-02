@@ -1,5 +1,6 @@
 import { useId, useState } from 'react'
 import { CATEGORIES, CREATIONS, estProvisoire, MENU, nomIngredient, parVolume } from '../creations/index.js'
+import { GESTES } from '../creations/gestes.js'
 import { calibrer, COEF, COTE, FORMES_MOULE, hauteurMoule, NOUVEAU_MOULE, pourcentages, somme, totaux, volumeMoule } from '../lib/calculs.js'
 import { cleReglage, COTE_PLAQUE, doser, formule, MODES, NOMBRE, POIDS_CREATION, POIDS_PIECE, reglagePieces, reglagePlaque, TEMP } from '../lib/dosage.js'
 import { construireGuide } from '../lib/guide.js'
@@ -7,6 +8,7 @@ import { fmtN, fmtPct, fmtPlage, fmtSurface } from '../lib/format.js'
 import { Avis, Choix, Nombre } from '../champs.jsx'
 import Farines from './Farines.jsx'
 import Fiche from './Fiche.jsx'
+import { Liens } from './Sources.jsx'
 import { Reprise } from './Transfert.jsx'
 
 const formes = Object.entries(FORMES_MOULE).map(([id, f]) => ({ id, nom: f.nom }))
@@ -96,7 +98,7 @@ export default function Creations({ c, maj }) {
 
       {d.moule && d.coefReel && <Coefficient key={cleReglage(c.creation, d.moule.id)} c={c} d={d} creation={creation} maj={maj} />}
       {d.pesees && <Guide c={c} d={d} maj={maj} />}
-      <Fiche creation={creation} />
+      <Fiche creation={creation} gestes={GESTES[c.creation]} />
     </>
   )
 }
@@ -285,7 +287,7 @@ function Coefficient({ c, d, creation, maj }) {
 }
 
 function Guide({ c, d, maj }) {
-  const etapes = construireGuide(CREATIONS[c.creation], d, c.temperature)
+  const etapes = construireGuide(CREATIONS[c.creation], d, c.temperature, GESTES[c.creation])
   const faits = c.etapes[c.creation] ?? []
   const noter = (liste) => maj({ etapes: { ...c.etapes, [c.creation]: liste } })
   const nb = etapes.filter((e) => faits.includes(e.id)).length
@@ -302,9 +304,11 @@ function Guide({ c, d, maj }) {
             <li key={e.id} className={fait ? 'fait' : undefined}>
               <label>
                 <input type="checkbox" checked={fait} onChange={() => noter(fait ? faits.filter((x) => x !== e.id) : [...faits, e.id])} />
-                <span><b>{i + 1}. {e.titre}</b>{e.duree && <small>{e.duree}</small>}</span>
+                <span>{e.phase && !e.titre.startsWith(e.phase.slice(0, 5)) && <small className="phase">{e.phase}</small>}<b>{i + 1}. {e.titre}</b>{e.duree && <small>{e.duree}</small>}</span>
               </label>
               <p>{e.texte}</p>
+              {e.info && <p className="info">{e.info}</p>}
+              {e.sources && <p className="aide">Source : <Liens ids={e.sources} /></p>}
               {(e.provisoire || e.note) && <p className="aide">{e.provisoire && <Estimation />} {e.note}</p>}
             </li>
           )

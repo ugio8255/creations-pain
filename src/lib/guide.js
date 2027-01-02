@@ -1,12 +1,14 @@
 // Guides d'assemblage. Durées en minutes, toujours en fourchettes ; ref = températures de la source.
 // Une création décrit ses étapes par des données (etapes, cuisson) ou par une fonction guide(o).
 import { adapterDuree, G_PAR_OEUF, hauteurMoule, repartir } from './calculs.js'
+import { PHASES } from '../creations/gestes.js'
 import { fmtFourchette, fmtN, fmtPct, fmtPlage } from './format.js'
 
 export const g = (x) => `${fmtPct(x)} g`
 export const oeufs = (x) => `${g(x)} d'œufs (environ ${fmtPct(Math.round((x / G_PAR_OEUF) * 2) / 2)} œufs)`
 
-export function construireGuide(c, { pesees: p, moule, poids, tourage }, t) {
+/** gestes : entrée de GESTES ; absente, le guide reste celui de la création seule. */
+export function construireGuide(c, { pesees: p, moule, poids, tourage }, t, gestes) {
   const etapes = []
   const ajouter = (cle, titre, texte, { duree, ref, provisoire = false } = {}) => {
     const d = duree && (ref ? adapterDuree(duree, ref, t) : { duree, estimee: false })
@@ -19,7 +21,28 @@ export function construireGuide(c, { pesees: p, moule, poids, tourage }, t) {
   const o = { c, p, moule, poids, ajouter, forme: moule?.forme ?? 'rectangulaire', couvercle: Boolean(moule?.couvercle), bord: moule ? ` (moule de ${fmtPct(hauteurMoule(moule))} cm)` : '' }
   if (c.guide) c.guide(o)
   else etapesSimples(o, tourage)
-  return etapes
+  return gestes ? avecGestes(etapes, gestes, o.forme) : etapes
+}
+
+/** Range les étapes par phase et y ajoute les gestes de la source. Une lacune de la source est écrite à l'étape concernée. */
+function avecGestes(etapes, { etapes: ordre, rabats, faconnage, ressuage }, forme) {
+  const base = Object.fromEntries(etapes.map((e) => [e.id, e]))
+  const liste = ordre.map(([phase, id, { titre, texte, duree } = {}]) => {
+    const e = base[id] ?? { id, provisoire: false, note: null }
+    return {
+      ...e, phase: PHASES[phase], cle: phase,
+      titre: titre ?? e.titre,
+      texte: typeof texte === 'function' ? texte(e.texte, forme) : texte ?? e.texte,
+      duree: duree ? fmtFourchette(duree) : e.duree,
+      sources: phase === 'rabats' ? rabats.sources : phase === 'faconnage' ? faconnage.sources : undefined,
+    }
+  })
+  const signaler = (phase, info) => { liste.find((e) => e.cle === phase).info = info }
+  if (rabats.etat === 'absent') signaler('pointage', `Rabats : non précisés par la source. ${rabats.texte}`)
+  else if (rabats.etat === 'partiel') signaler('rabats', rabats.texte)
+  if (faconnage.etat !== 'precise') signaler('faconnage', faconnage.texte)
+  if (ressuage) signaler('cuisson', ressuage)
+  return liste
 }
 
 /** Guide décrit par des données : { titre, texte, durée }. {cle} est remplacé par le poids de l'ingrédient. */

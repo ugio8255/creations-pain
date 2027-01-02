@@ -1,6 +1,6 @@
 import { CONFIANCE, SOURCES } from '../lib/sources.js'
 
-export const Liens = ({ ids }) => ids.map((s, i) => <span key={s}>{i > 0 && ' ; '}<a href={SOURCES[s].url} target="_blank" rel="noreferrer">{SOURCES[s].nom}</a></span>)
+export const Liens = ({ ids }) => ids.map((s, i) => <span key={s}>{i > 0 && ' ; '}<a className="source" href={SOURCES[s].url} target="_blank" rel="noreferrer">{SOURCES[s].nom}</a></span>)
 
 export function Valeurs({ liste }) {
   return (
